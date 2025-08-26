@@ -1,6 +1,7 @@
 const express = require("express");
 const requestIp = require("request-ip");
 const axios = require("axios");
+const UAParser = require("ua-parser-js"); 
 
 const app = express();
 app.use(requestIp.mw());
@@ -20,12 +21,20 @@ app.get("/", async (req, res) => {
   const ipConsulta = ip === "::1" ? "8.8.8.8" : ip;
   const geoData = await getGeoLocation(ipConsulta);
 
+ 
+  const parser = new UAParser(req.headers["user-agent"]);
+  const deviceInfo = parser.getResult();
+
   const logData = {
     ip: ip,
-    ciudad: geoData?.city,
-    region: geoData?.region,
-    pais: geoData?.country_name,
-    fecha: new Date().toISOString()
+    ciudad: geoData?.city || "Desconocida",
+    region: geoData?.region || "Desconocida",
+    pais: geoData?.country_name || "Desconocido",
+    fecha: new Date().toISOString(),
+    so: `${deviceInfo.os.name || "Desconocido"} ${deviceInfo.os.version || ""}`,
+    navegador: `${deviceInfo.browser.name || "Desconocido"} ${deviceInfo.browser.version || ""}`,
+    dispositivo: `${deviceInfo.device.vendor || "Desconocido"} ${deviceInfo.device.model || ""}`,
+    tipo: deviceInfo.device.type || "Desktop"
   };
 
   console.log("Nuevo acceso:", logData);
@@ -37,6 +46,12 @@ app.get("/", async (req, res) => {
     <p><b>Región:</b> ${logData.region}</p>
     <p><b>País:</b> ${logData.pais}</p>
     <p><b>Fecha:</b> ${logData.fecha}</p>
+    <hr>
+    <h2>📱 Dispositivo</h2>
+    <p><b>Sistema operativo:</b> ${logData.so}</p>
+    <p><b>Navegador:</b> ${logData.navegador}</p>
+    <p><b>Dispositivo:</b> ${logData.dispositivo}</p>
+    <p><b>Tipo:</b> ${logData.tipo}</p>
   `);
 });
 
